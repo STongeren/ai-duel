@@ -1,0 +1,72 @@
+# AI Duel
+
+**A pentest agent attacks. A SOC copilot proposes. A human decides.**
+
+AI Duel is a browser simulator for the job SOC analysts are moving into: supervising an AI. An autonomous red-team
+agent (NullHawk) works through a small company network. A blue AI copilot reads the Wazuh alerts and proposes
+responses. You approve or reject each one while the attack keeps moving, and the copilot is sometimes wrong on purpose.
+
+![Playing as the analyst: the copilot proposes, "Why?" shows the alerts it used](docs/shots/play.png)
+
+## What it shows
+
+| | |
+|---|---|
+| **Analyst in the loop** | The copilot never acts alone. Every proposal needs Approve or Reject, under a timer. |
+| **AI failure modes** | Each match hides a false positive (a scheduled backup that "looks" bad) and a hammer too big (reset all 140 passwords). Trusting the AI blindly loses points. |
+| **Real detection content** | Alerts use real Wazuh rule IDs and fields (31151, 31103, 5715, 5402, 4624/4625 via 60106/60204) plus custom `local_rules` for what the stock ruleset misses. Every red step is mapped to MITRE ATT&CK. |
+| **Pressure with consequences** | Each threat you miss shrinks every later decision window by a quarter. |
+| **Debrief** | Both sides stage by stage: what the attacker did, what the SIEM saw of it, and which steps left no log at all. |
+| **Watch mode** | Plays a match with both sides visible and the reasoning as captions. Made for demos and recordings. |
+
+![Watch mode: NullHawk's steps on the left, Wazuh alerts on the right](docs/shots/watch.png)
+
+![The debrief: graded, stage by stage, both sides](docs/shots/debrief.png)
+
+## The lab behind it
+
+The two shipped matches are written by hand from real attack chains. The [`lab/`](lab/) folder records new ones from
+real runs:
+
+```
+NullHawk (autonomous pentest agent) ──attacks──> lab network (OWASP Juice Shop behind nginx)
+                                                        │ logs
+                                                        v
+you <──proposes── blue copilot (lab/blue-agent) <──alerts── Wazuh
+ │ y / n / why                                          
+ └───────────────> recorder (lab/recorder) ──> src/matches/<run>.json ──> the web app
+```
+
+- **Blue copilot** ([`agent.py`](lab/blue-agent/agent.py)): polls the Wazuh indexer, asks a language model for one
+  smallest-possible action with evidence, and asks the human in the terminal. Runs on a local model through Ollama by
+  default, so nothing leaves the machine. Python standard library only.
+- **Recorder** ([`record.py`](lab/recorder/record.py)): joins NullHawk's tool calls (from its Postgres), the Wazuh
+  alerts and the human's decisions on one timeline, and writes a match file. The test suite validates every match.
+
+NullHawk is my fork of [PentAGI](https://github.com/vxcontrol/pentagi) (MIT).
+
+## Run it
+
+```bash
+npm install
+npm run dev      # http://localhost:5173
+npm test         # engine rules + every match file is checked
+```
+
+For the lab, see [`lab/README.md`](lab/README.md).
+
+## Code map
+
+| Path | What |
+|---|---|
+| `src/engine.ts` | The rules: windows, win/lose, grading, match validation. Pure, fully tested. |
+| `src/types.ts` | The match format shared by the app and the recorder. |
+| `src/duel.ts` | The pane: lobby, live match, watch mode, debrief. |
+| `src/matches/*.json` | One file per match. |
+| `lab/` | Target network, blue copilot, recorder. |
+| `docs/design.md` | Why it works the way it does. |
+| `docs/LEARN.md` | A guided path through the project, for learning the concepts behind it. |
+
+## License
+
+MIT

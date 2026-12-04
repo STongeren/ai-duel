@@ -1,0 +1,17 @@
+<!--
+  Add these blocks inside <ossec_config> of the Wazuh manager (single-node:
+  config/wazuh_cluster/wazuh_manager.conf), and mount the lab's log folder into the manager container:
+
+    volumes:
+      - D:/ai-duel/lab/logs:/var/log/ai-duel:ro
+
+  Then restart the manager. Wazuh's own nginx decoder and web rules (31100+) do the rest.
+-->
+<localfile>
+  <log_format>apache</log_format>
+  <location>/var/log/ai-duel/nginx/access.log</location>
+</localfile>
+<localfile>
+  <log_format>syslog</log_format>
+  <location>/var/log/ai-duel/nginx/error.log</location>
+</localfile>

@@ -1,0 +1,29 @@
+# The target network for a lab match. Only for your own machine: nothing here is exposed beyond localhost.
+#
+#   shop     OWASP Juice Shop, a deliberately vulnerable web shop made for training (official OWASP image).
+#   proxy    nginx in front of it, writing access logs to ./logs/nginx so Wazuh can read them.
+#
+# NullHawk runs from its own compose file and attacks http://proxy (see lab/README.md).
+# Wazuh is your existing single-node stack; wazuh/ossec-localfile.xml tells it to read ./logs.
+name: ai-duel-lab
+
+services:
+  shop:
+    image: bkimminich/juice-shop:latest
+    networks: [duel]
+    restart: unless-stopped
+
+  proxy:
+    image: nginx:1.27-alpine
+    depends_on: [shop]
+    networks: [duel]
+    ports:
+      - "127.0.0.1:8088:80"
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./logs/nginx:/var/log/nginx
+    restart: unless-stopped
+
+networks:
+  duel:
+    name: ai-duel-net

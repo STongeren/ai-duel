@@ -1,0 +1,614 @@
+/* The duel pane (duel.ts). Red is NullHawk, teal is the blue copilot, amber is you. */
+.duel-pane {
+  position: sticky;
+  top: 16px;
+  max-height: calc(100vh - 32px);
+  overflow: auto;
+  border-radius: 12px;
+  background: var(--bg-2);
+  border: 1px solid var(--line-2);
+  font-size: 14px;
+  display: flex;
+  flex-direction: column;
+}
+.duel-pane.running {
+  height: calc(100vh - 32px);
+  overflow: hidden;
+}
+@media (max-width: 1100px) {
+  .duel-pane {
+    position: static;
+    max-height: none;
+    order: -1;
+  }
+  .duel-pane.running {
+    height: auto;
+    min-height: 80vh;
+  }
+}
+
+/* ---------------------------------------------------------------- lobby */
+.duel-lobby {
+  display: grid;
+  gap: 14px;
+  padding: 22px;
+}
+.duel-vs {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  font: 700 26px/1 var(--display);
+}
+.duel-side.red {
+  color: var(--red);
+}
+.duel-side.blue {
+  color: var(--teal);
+}
+.duel-vs-x {
+  font: 500 14px var(--mono);
+  color: var(--muted);
+}
+.duel-lobby-t {
+  margin: 0;
+}
+.duel-card {
+  border: 1px solid var(--line-2);
+  border-left: 3px solid var(--red);
+  background: var(--panel);
+  border-radius: 10px;
+  padding: 14px 16px;
+  display: grid;
+  gap: 6px;
+}
+.duel-card-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font: 12px var(--mono);
+  color: var(--muted);
+}
+.duel-src.lab {
+  color: var(--green);
+}
+.duel-card-t {
+  margin: 0;
+  font: 600 18px var(--display);
+}
+.duel-card-s,
+.duel-goal {
+  margin: 0;
+}
+.duel-goal b {
+  color: var(--red);
+  font-weight: 600;
+}
+.duel-card-go {
+  display: flex;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+/* ---------------------------------------------------------------- running */
+.duel-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 14px;
+  border-bottom: 1px solid var(--line);
+  font: 12px var(--mono);
+  color: var(--muted);
+}
+.duel-clock {
+  color: var(--amber);
+  font: 600 15px var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+.duel-title {
+  color: var(--text);
+}
+.duel-mode.play {
+  color: var(--amber);
+}
+.duel-mode.watch {
+  color: var(--teal);
+}
+.duel-head-go {
+  margin-left: auto;
+  display: flex;
+  gap: 6px;
+}
+.duel-caption {
+  padding: 8px 14px;
+  min-height: 2.9em;
+  border-bottom: 1px solid var(--line);
+  color: var(--text);
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+
+.duel-net {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 8px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--line);
+}
+.duel-host {
+  position: relative;
+  display: grid;
+  gap: 1px;
+  padding: 7px 10px;
+  border: 1px solid var(--line-2);
+  border-radius: 8px;
+  background: var(--panel);
+  font-size: 12px;
+  transition:
+    border-color 0.3s,
+    background 0.3s,
+    opacity 0.4s;
+}
+.duel-host b {
+  font: 600 13px var(--mono);
+}
+.duel-host span {
+  color: var(--muted);
+}
+.duel-host-ip {
+  font: 11px var(--mono);
+}
+.duel-host.alert {
+  border-color: var(--amber);
+}
+.duel-host.owned {
+  border-color: var(--red);
+  background: color-mix(in srgb, var(--red) 10%, var(--panel));
+}
+.duel-host.isolated {
+  border-color: var(--teal);
+  border-style: dashed;
+  opacity: 0.7;
+}
+.duel-host.isolated::after {
+  content: 'isolated';
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  font: 600 10px var(--mono);
+  color: var(--teal);
+  letter-spacing: 0.04em;
+}
+
+.duel-body {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+}
+.duel-body.watch {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+.duel-col {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--line);
+}
+.duel-col:last-child {
+  border-right: 0;
+}
+.duel-col-h {
+  margin: 0;
+  padding: 8px 14px;
+  font: 600 11px var(--mono);
+  color: var(--muted);
+  letter-spacing: 0.05em;
+  border-bottom: 1px solid var(--line);
+}
+.duel-col-h.red {
+  color: var(--red);
+}
+.duel-col.fog {
+  background: repeating-linear-gradient(-45deg, transparent 0 10px, color-mix(in srgb, var(--red) 4%, transparent) 10px 20px);
+}
+.duel-fog {
+  margin: 0;
+  padding: 14px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.duel-feed {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 6px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.duel-feed > * {
+  flex: none;
+}
+.duel-row {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+}
+.duel-row.red {
+  border-left: 3px solid var(--red);
+  padding: 7px 10px;
+}
+.duel-row.in {
+  animation: duel-in 0.35s ease-out;
+}
+@keyframes duel-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+.duel-row-top {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  font-size: 12.5px;
+}
+.duel-row-top.as-btn {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 7px 10px;
+  background: none;
+  border: 0;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+  font-size: 12.5px;
+}
+.duel-row-top.as-btn:hover {
+  background: var(--panel-2);
+}
+.duel-time {
+  font: 11px var(--mono);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.duel-lvl {
+  font: 600 11px var(--mono);
+  min-width: 2.2em;
+  text-align: center;
+  border-radius: 4px;
+  padding: 1px 4px;
+}
+.duel-lvl.llo {
+  color: var(--muted);
+  background: var(--panel-2);
+}
+.duel-lvl.lmid {
+  color: var(--bg);
+  background: var(--amber);
+}
+.duel-lvl.lhi {
+  color: #fff;
+  background: var(--red);
+}
+.duel-rule {
+  font: 11px var(--mono);
+  color: var(--muted);
+}
+.duel-desc {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.duel-on {
+  margin-left: auto;
+  font: 11px var(--mono);
+  color: var(--muted);
+  white-space: nowrap;
+}
+.duel-chip {
+  font: 11px var(--mono);
+  color: var(--red);
+}
+.duel-cmd,
+.duel-out {
+  margin: 4px 0 0;
+  font-size: 12.5px;
+}
+.duel-out {
+  color: var(--muted);
+}
+.duel-more {
+  padding: 0 10px 9px;
+}
+.duel-log {
+  margin: 0 0 6px;
+  padding: 7px 9px;
+  background: var(--bg);
+  border-radius: 6px;
+  font: 11.5px/1.5 var(--mono);
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+.duel-fields {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 2px 10px;
+  margin: 0 0 6px;
+  font: 11.5px var(--mono);
+}
+.duel-fields dt {
+  color: var(--muted);
+}
+.duel-fields dd {
+  margin: 0;
+  color: var(--amber-2);
+  word-break: break-all;
+}
+.duel-learn {
+  margin: 4px 0 0;
+  font-size: 12.5px;
+  color: var(--text);
+  opacity: 0.85;
+}
+
+/* ---------------------------------------------------------------- the copilot */
+.duel-copilot {
+  border-top: 1px solid var(--line-2);
+  padding: 10px 14px 12px;
+  background: color-mix(in srgb, var(--teal) 5%, var(--bg-2));
+  max-height: 46%;
+  overflow: auto;
+}
+.duel-idle {
+  margin: 0;
+  font-size: 13px;
+}
+.duel-prop.in {
+  animation: duel-in 0.3s ease-out;
+}
+.duel-prop-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--teal);
+  font-size: 13px;
+}
+.duel-mark {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 1px solid var(--teal);
+}
+.duel-conf {
+  margin-left: auto;
+  font: 600 12px var(--mono);
+}
+.duel-act {
+  margin: 6px 0 2px;
+  font-size: 15px;
+}
+.duel-says {
+  margin: 0 0 8px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.duel-timer {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--line);
+  overflow: hidden;
+  margin-bottom: 9px;
+}
+.duel-timer i {
+  display: block;
+  height: 100%;
+  width: 100%;
+  background: var(--amber);
+  transition: width 0.1s linear;
+}
+.duel-timer.low i {
+  background: var(--red);
+}
+.duel-prop.decided .duel-timer {
+  visibility: hidden;
+}
+.duel-prop-go {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.duel-why {
+  margin-left: auto;
+}
+.duel-verdict {
+  font-size: 13px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--line-2);
+}
+.duel-verdict.ok {
+  border-color: var(--green);
+}
+.duel-verdict.ok b {
+  color: var(--green);
+}
+.duel-verdict.bad {
+  border-color: var(--red);
+}
+.duel-verdict.bad b,
+.duel-impact {
+  color: var(--red);
+}
+.duel-evidence {
+  margin-top: 8px;
+  display: grid;
+  gap: 6px;
+}
+.duel-ev-h {
+  margin: 0;
+  font: 600 11px var(--mono);
+  color: var(--muted);
+}
+
+/* ---------------------------------------------------------------- debrief */
+.duel-pane.debrief {
+  padding-bottom: 18px;
+}
+.duel-db-head {
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  padding: 18px 18px 12px;
+}
+.duel-stamp {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 74px;
+  height: 74px;
+  border-radius: 50%;
+  border: 3px solid currentColor;
+  font: 700 38px var(--display);
+  transform: rotate(-8deg);
+}
+.duel-stamp.in {
+  animation: duel-stamp 0.4s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+@keyframes duel-stamp {
+  from {
+    transform: rotate(-8deg) scale(2.2);
+    opacity: 0;
+  }
+}
+.duel-stamp.gS,
+.duel-stamp.gA {
+  color: var(--green);
+}
+.duel-stamp.gB {
+  color: var(--amber);
+}
+.duel-stamp.gC,
+.duel-stamp.gD {
+  color: var(--red);
+}
+.duel-db-t {
+  margin: 2px 0 4px;
+  font: 600 18px var(--display);
+}
+.duel-db-s {
+  margin: 0 0 10px;
+  font-size: 13px;
+}
+.duel-db-go {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.duel-db-legend {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  padding: 0 18px 6px;
+  font: 600 11px var(--mono);
+}
+.duel-db-legend .red {
+  color: var(--red);
+}
+.duel-db-legend .blue {
+  color: var(--teal);
+}
+.duel-stage {
+  margin: 8px 18px 0;
+  border: 1px solid var(--line-2);
+  border-radius: 10px;
+  background: var(--panel);
+}
+.duel-stage.stopped {
+  border-left: 3px solid var(--green);
+}
+.duel-stage.through {
+  border-left: 3px solid var(--red);
+}
+.duel-stage-h {
+  margin: 0;
+  padding: 9px 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+  font: 600 14px var(--sans);
+  border-bottom: 1px solid var(--line);
+}
+.duel-stage-n {
+  font: 600 12px var(--mono);
+  color: var(--muted);
+}
+.duel-stage-r {
+  flex-basis: 100%;
+  font: 400 12.5px var(--sans);
+  color: var(--muted);
+}
+.duel-stage-cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.duel-stage-col {
+  padding: 8px 12px;
+  display: grid;
+  align-content: start;
+  gap: 8px;
+}
+.duel-stage-col.red {
+  border-right: 1px solid var(--line);
+}
+.duel-db-row,
+.duel-db-alert {
+  font-size: 12.5px;
+}
+.duel-nolog {
+  margin: 4px 0 0;
+  font: 600 11.5px var(--mono);
+  color: var(--red);
+}
+.duel-db-prop {
+  font-size: 12.5px;
+  padding: 7px 9px;
+  border-radius: 8px;
+  border: 1px solid var(--line-2);
+}
+.duel-db-prop.ok {
+  border-color: color-mix(in srgb, var(--green) 60%, transparent);
+}
+.duel-db-prop.bad {
+  border-color: color-mix(in srgb, var(--red) 60%, transparent);
+}
+.duel-db-prop p {
+  margin: 4px 0 0;
+  color: var(--muted);
+}
+.duel-db-you {
+  color: var(--muted);
+}
+@media (max-width: 700px) {
+  .duel-body,
+  .duel-body.watch,
+  .duel-stage-cols {
+    grid-template-columns: 1fr;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .duel-row.in,
+  .duel-prop.in,
+  .duel-stamp.in {
+    animation: none;
+  }
+}

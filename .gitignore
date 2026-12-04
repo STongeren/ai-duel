@@ -1,0 +1,7 @@
+node_modules
+dist
+_from-cybersim
+lab/recordings/*.jsonl
+lab/.env
+.env
+*.log
