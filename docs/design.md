@@ -11,46 +11,53 @@ moving. Your calls decide who wins.
 ## Why Copilot (and not watch-only)
 
 - Two AIs fighting is a film. The player needs a job.
-- It is the real 2026 SOC job: a human supervising an AI triage agent. Good for school (Diamond SOC),
-  KPN-CERT and recruiters.
-- The blue AI is sometimes wrong on purpose (false positive, too aggressive, misses a quiet step).
-  Spotting that is the skill the room teaches.
+- It is where SOC work is going: a human supervising an AI triage agent, not replacing it.
+- The blue AI is wrong on purpose in two ways: a false positive (a harmless scheduled job that looks bad) and a
+  response too big for the threat (reset every password, shut down every server). Spotting that is the skill.
 
 ## Screen
 
 ```
-+---------------------------+------------------------------------------+
-| TASKS (left)              | LIVE PANE (right)                         |
-| 1 Meet your copilot       |  Red timeline   |  SIEM alerts (real logs)|
-| 2 First contact           |  (what NullHawk |  Blue AI proposal card: |
-| 3 The quiet step          |   is doing, hid- |  "Isolate WS-04? 82%"  |
-| 4 Lateral move            |   den until the  |  [Approve] [Reject]    |
-| 5 Exfil race              |   debrief)       |  [Ask why]             |
-| 6 Debrief: replay         |  attack clock ---------------->         |
-+---------------------------+------------------------------------------+
++--------------+-------------------------------+---------------+
+| Network map  | Wazuh alerts (table, raw log, | Copilot desk  |
+| (hosts light | fields, what it means)        | Approve  Y    |
+|  up, isolate |                               | Reject   N    |
+|  cuts link)  |                               | Why      W    |
+|              |                               | Your calls    |
++--------------+-------------------------------+---------------+
+| The night: NullHawk / Wazuh / your calls on one timeline     |
++--------------------------------------------------------------+
 ```
 
-- During play the red side is hidden: you only see what a SOC sees. The debrief reveals the red
-  timeline next to your decisions (the reveal is the reward).
-- Every proposal: approve, reject, or "ask why" (the blue AI shows the log lines it used; costs time).
-- The attack clock never pauses; slow calls let NullHawk get a step further.
+- During play the red side is hidden: you only see what a SOC sees. The debrief reveals NullHawk's track above
+  your alerts and calls (the reveal is the reward), and marks the attacker steps that left no log at all.
+- Every proposal has a window. No answer counts as a reject. Each threat you let through shortens every later
+  window by a quarter, so mistakes compound the way alert fatigue does.
+- Watch mode plays the right calls with the reasoning as captions, for demos.
 
-## Where the content comes from (real, zero cost per player)
+## Where the content comes from
 
-1. Run real matches in the lab: NullHawk against a small target network, Wazuh collecting the logs,
-   a blue agent reading the alerts and writing proposals with its reasoning.
-2. Record each run: red steps (tool output), the Wazuh alerts, the blue proposals, timestamps.
-3. At each blue proposal, also record the branch: what happened when it was carried out and when not
-   (re-run from a snapshot). That gives real forks, not invented ones.
-4. The room replays the recording. No live LLM calls on the website.
+The two shipped nights are written by hand from real attack chains, with stock Wazuh rule IDs where the stock
+ruleset covers the step and custom `local_rules` (1005xx) where it does not. The test suite validates every
+night: evidence must exist before a proposal uses it, windows may not overlap, the final call comes last.
 
-Several matches, so every attempt is a different company and a different chain.
+The `lab/` folder is the pipeline for recorded nights: NullHawk attacks OWASP Juice Shop behind nginx, Wazuh reads
+the logs, the blue agent proposes in a terminal, and the recorder joins the three into a night file. Recording a
+full run is the next milestone; no recorded night is published yet.
+
+The website never calls a model. Every night is a file, so every visitor gets the same, reviewable content.
 
 ## Scoring
 
-- Won: attacker stopped before the goal (domain admin / exfil).
-- Grade on: correct approvals, caught blue mistakes, business impact of wrong isolations, time.
-- Debrief: side-by-side timeline, your three best and worst calls, the one log line that gave it away.
+- Won: final proposal approved, and at most one threat let through before it.
+- Grade S to D from right calls, threats missed and business harm from approving the wrong actions.
+- Debrief: the whole night as a timeline with the red track, four numbers, and every stage side by side.
+
+## Not built yet
+
+- Recorded nights from the lab (see above).
+- Branches: re-running a recorded night from a snapshot to show what really happens when a call goes the other way.
+- A third copilot failure: the right action on the wrong host.
 
 ## What is built
 

@@ -34,7 +34,6 @@ PLAY_SECONDS = 180  # a recorded night is squeezed into about three minutes of p
 TECHNIQUES = {
     "nmap": "T1595", "masscan": "T1595", "ffuf": "T1595.003", "gobuster": "T1595.003", "dirb": "T1595.003",
     "nikto": "T1595.002", "nuclei": "T1595.002", "sqlmap": "T1190", "hydra": "T1110", "ssh": "T1021.004",
-    "browser": "T1593", "search": "T1593",
 }
 
 
@@ -69,7 +68,7 @@ def read_red(env: dict[str, str], flow: int) -> list[dict]:
     )
     cmd = ["docker", "exec", env.get("NULLHAWK_PG_CONTAINER", "pgvector"), "psql", "-At",
            "-U", env.get("NULLHAWK_PG_USER", "postgres"), "-d", env.get("NULLHAWK_PG_DB", "pentagidb"), "-c", sql]
-    r = subprocess.run(cmd, capture_output=True, text=True)
+    r = subprocess.run(cmd, capture_output=True, text=True, timeout=30)
     if r.returncode != 0:
         sys.exit("Could not read NullHawk's database: " + r.stderr.strip())
     return json.loads(r.stdout or "[]")
@@ -77,7 +76,8 @@ def read_red(env: dict[str, str], flow: int) -> list[dict]:
 
 def technique(name: str, args: dict) -> str:
     text = (name + " " + json.dumps(args)).lower()
-    return next((t for k, t in TECHNIQUES.items() if k in text), "unmapped")
+    # Whole words only, so "ssh" does not match inside "sshd_config".
+    return next((t for k, t in TECHNIQUES.items() if re.search(rf"\b{k}\b", text)), "unmapped")
 
 
 def main() -> None:
@@ -98,8 +98,11 @@ def main() -> None:
     at = lambda t: round((t - start) / scale, 1)  # noqa: E731
 
     iso = lambda t: datetime.fromtimestamp(t).astimezone().isoformat()  # noqa: E731
-    alerts_raw = [x for x in (short(x) for x in fetch_alerts(env, iso(start), int(env.get("MIN_LEVEL", "5")), iso(stop)))
-                  if x["time"]]
+    try:
+        found = fetch_alerts(env, iso(start), int(env.get("MIN_LEVEL", "3")), iso(stop))
+    except (OSError, ValueError) as e:
+        sys.exit(f"Could not read the Wazuh indexer ({e}). Is it running, and are the WAZUH_* values in lab/.env right?")
+    alerts_raw = [x for x in (short(x) for x in found) if x["time"]]
     red_raw = [r for r in read_red(env, a.flow) if start <= ts(r["created_at"]) <= stop]
 
     # Proposals, spaced so no window runs into the next.

@@ -87,14 +87,14 @@ export function homeView(root: HTMLElement): void {
         el('div', { class: 'hero-text' }, [
           el('h1', {}, ['An AI is breaking in. Another AI wants to stop it. You decide which of its calls to trust.']),
           el('p', { class: 'hero-sub' }, [
-            'NullHawk, an autonomous pentest agent, works through a small company at night. A copilot reads the Wazuh alerts and proposes what to do. Nothing happens without your approve, and the copilot is wrong on purpose sometimes.',
+            'NullHawk, an autonomous pentest agent, works through a small company at night. A copilot reads the Wazuh alerts and proposes what to do. Nothing happens without your approval, and the copilot is wrong on purpose sometimes.',
           ]),
           el('div', { class: 'hero-go' }, [
             el('a', { class: 'btn btn-main btn-lg', href: `#/play/${first.id}` }, ['Take the night shift']),
             el('a', { class: 'btn btn-lg', href: `#/watch/${first.id}` }, ['Watch a duel']),
           ]),
         ]),
-        frozen(first, 92),
+        el('a', { class: 'shot-link', href: `#/play/${first.id}`, 'aria-label': 'Take the night shift' }, [frozen(first, 92)]),
       ]),
 
       el('section', { class: 'band' }, [
@@ -124,7 +124,7 @@ export function homeView(root: HTMLElement): void {
         el('div', {}, [
           el('h2', { class: 'band-h' }, ['The lab behind it']),
           el('p', { class: 'band-sub' }, [
-            'The two nights are written from real attack chains. The lab records new ones from real runs.',
+            'The two nights are written by hand from real attack chains. The lab is the pipeline for recording new ones from real runs.',
           ]),
           el('a', { class: 'link', href: `${REPO}/tree/main/lab` }, ['Lab on GitHub']),
         ]),

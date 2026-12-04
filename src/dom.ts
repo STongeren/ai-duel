@@ -27,4 +27,3 @@ export function shield(size = 16): SVGSVGElement {
   return svg;
 }
 
-export const norm = (s: string): string => s.trim().toLowerCase().replace(/\s+/g, ' ');

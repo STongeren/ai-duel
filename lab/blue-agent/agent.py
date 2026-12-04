@@ -75,7 +75,7 @@ def fetch_alerts(env: dict[str, str], since: str, min_level: int, until: str | N
     base = env["WAZUH_INDEXER_URL"].rstrip("/")
     if not re.match(r"https?://(localhost|127\.0\.0\.1)(:\d+)?$", base):
         sys.exit("WAZUH_INDEXER_URL must point at localhost: this agent is for your own lab.")
-    window = {"gt": since} | ({"lte": until} if until else {})
+    window = {"gte": since} | ({"lte": until} if until else {})
     body: dict = {
         "size": 500,
         # The alert id breaks ties between alerts with the same timestamp, so paging never skips one.
@@ -175,11 +175,19 @@ def parse(text: str) -> dict:
 # --------------------------------------------------------------------------- acting (only after "y")
 
 
+# The only containers the copilot may ever touch. The model's target is attacker-influenced text (URLs and user
+# agents end up in the alerts it reads), so it is looked up here and never passed to docker as-is.
+LAB_TARGETS = {"shop": "ai-duel-lab-shop-1", "proxy": "ai-duel-lab-proxy-1"}
+
+
 def act(p: dict) -> str:
     """Approved actions. In the lab only isolation is real: it unplugs a container from the lab network."""
     if p["action"] == "isolate_host":
-        name = p["target"].strip().lower()
-        r = subprocess.run(["docker", "network", "disconnect", "ai-duel-net", name], capture_output=True, text=True)
+        container = LAB_TARGETS.get(p["target"].strip().lower())
+        if container is None:
+            return f"refused: '{p['target']}' is not a lab target ({', '.join(LAB_TARGETS)})"
+        r = subprocess.run(["docker", "network", "disconnect", "ai-duel-net", container],
+                           capture_output=True, text=True, timeout=30)
         return "isolated" if r.returncode == 0 else f"could not isolate: {r.stderr.strip()}"
     return "logged (no automatic action for this type in the lab)"
 
@@ -208,7 +216,9 @@ def main() -> None:
     try:
         while True:
             try:
-                new = [short(a) for a in fetch_alerts(env, since, int(env.get("MIN_LEVEL", "5")))]
+                # gte plus the seen-check: alerts that share a timestamp or arrive late are not skipped.
+                new = [a for a in (short(x) for x in fetch_alerts(env, since, int(env.get("MIN_LEVEL", "3"))))
+                       if a["id"] not in seen]
                 if new:
                     since = new[-1]["time"] or since
                     for a in new:

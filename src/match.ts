@@ -51,6 +51,7 @@ export function matchView(root: HTMLElement, m: Match, mode: Mode, exits: Exits)
   let timer = 0;
   let later = 0;
   let alive = true;
+  let started = mode === 'watch';
   const decisions: Decision[] = [];
   type Open = { p: Proposal; since: number; window: number; why: boolean; bar: HTMLElement; left: HTMLElement; autoAt: number };
   let open: Open | null = null;
@@ -91,7 +92,7 @@ export function matchView(root: HTMLElement, m: Match, mode: Mode, exits: Exits)
   // ------------------------------------------------------------------ centre: the alerts
   const goal = nextGoal();
   const caption = el('p', { class: 'm-caption', role: 'status' }, [
-    mode === 'watch' ? m.story : goal ? `Goal: ${goal.title.toLowerCase()}` : m.goal,
+    mode === 'watch' ? m.story : goal ? `Learning goal: ${goal.title.toLowerCase()}` : m.goal,
   ]);
   const tbody = el('tbody');
   const rows = new Map<string, HTMLTableRowElement>();
@@ -115,7 +116,28 @@ export function matchView(root: HTMLElement, m: Match, mode: Mode, exits: Exits)
       el('div', { class: 'desk-idle' }, [shield(18), el('span', {}, ['The copilot is reading the alerts'])]),
     );
   };
-  idle();
+  const brief = (): void => {
+    const go = el('button', { class: 'btn btn-main', type: 'button' }, ['Start the shift', el('kbd', {}, ['Enter'])]);
+    go.onclick = () => {
+      started = true;
+      idle();
+    };
+    desk.replaceChildren(
+      el('div', { class: 'brief' }, [
+        el('p', { class: 'prop-act' }, ['Your shift']),
+        el('p', { class: 'brief-goal' }, [`NullHawk's goal: ${m.goal.replace(/\.$/, '')}.`]),
+        el('ol', { class: 'brief-rules' }, [
+          el('li', {}, ['The copilot proposes, you approve ', el('kbd', {}, ['Y']), ' or reject ', el('kbd', {}, ['N']), '. ', el('kbd', {}, ['W']), ' shows the alerts it used.']),
+          el('li', {}, ['No answer in time counts as a reject. Every threat you miss shortens your next decisions.']),
+          el('li', {}, ['You win when NullHawk is stopped before its goal, with at most one threat let through.']),
+        ]),
+        go,
+      ]),
+    );
+    go.focus({ preventScroll: true });
+  };
+  if (started) idle();
+  else brief();
   const right = el('section', { class: 'm-right', 'aria-label': 'Copilot' }, [
     el('h2', { class: 'm-h' }, ['Copilot']),
     desk,
@@ -234,7 +256,6 @@ export function matchView(root: HTMLElement, m: Match, mode: Mode, exits: Exits)
     tl.proposal(p);
     sfx.pin();
     open = { p, since: t, window: w, why: false, bar: fill, left: leftS, autoAt: t + Math.min(4, w - 2) };
-    if (mode === 'play') approve.focus({ preventScroll: true });
     else {
       caption.textContent = `Copilot: ${p.says}`;
       showEvidence(p);
@@ -295,7 +316,7 @@ export function matchView(root: HTMLElement, m: Match, mode: Mode, exits: Exits)
   document.addEventListener('keydown', keys);
 
   const step = (): void => {
-    if (paused) return;
+    if (paused || !started) return;
     t += 0.1 * speed;
     clock.textContent = nightClock(m, t);
     tl.at(t);

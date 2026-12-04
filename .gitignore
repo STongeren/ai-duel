@@ -1,7 +1,8 @@
 node_modules
 dist
-_from-cybersim
-lab/recordings/*.jsonl
+lab/recordings/*/
+lab/logs/
 lab/.env
 .env
 *.log
+__pycache__/

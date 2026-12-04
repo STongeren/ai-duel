@@ -62,5 +62,7 @@ a Wazuh indexer that is not on localhost. Point NullHawk only at this lab.
 - A recorded run has only the proposals your copilot really made. If it never proposed anything too big, set one
   `kind` to `too_big` by hand only when that is true; the hand-written rule "all three traps" applies to hand-written
   matches only.
-- The local model in `.env.example` is a reasoning model: it thinks before it answers, which takes a while on a
-  desktop GPU. The agent strips the thinking and keeps the JSON.
+- Security: the copilot reads attacker-controlled text (URLs and user agents end up in the alerts), so its output is
+  treated as untrusted. It can only propose; nothing happens without your `y`; and the one real action, isolation,
+  only works on the lab containers in `LAB_TARGETS` (`shop`, `proxy`). Any other target is refused.
+- If you use a reasoning model, the agent strips its thinking and keeps the JSON.

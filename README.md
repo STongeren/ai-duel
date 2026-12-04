@@ -2,11 +2,21 @@
 
 **A pentest agent attacks. A SOC copilot proposes. A human decides.**
 
+**[Play it in the browser](https://stongeren.github.io/ai-duel/)** · no install, about 3 minutes per night
+
+[![build](https://github.com/STongeren/ai-duel/actions/workflows/pages.yml/badge.svg)](https://github.com/STongeren/ai-duel/actions/workflows/pages.yml)
+
 AI Duel is a browser simulator for the job SOC analysts are moving into: supervising an AI. An autonomous red-team
 agent (NullHawk) works through a small company network. A blue AI copilot reads the Wazuh alerts and proposes
 responses. You approve or reject each one while the attack keeps moving, and the copilot is sometimes wrong on purpose.
 
 ![Playing as the analyst: the copilot proposes, "Why" shows the alerts it used](docs/shots/play.png)
+
+## Try it in two minutes
+
+1. Open the [live page](https://stongeren.github.io/ai-duel/) and click **Watch a duel**. Both sides play out with the reasoning as captions.
+2. Then **Take the night shift**. Press **Y** to approve, **N** to reject, **W** to ask the copilot why.
+3. Read the debrief: the red track shows what NullHawk did while you could only see the alerts.
 
 ## What it shows
 
@@ -25,8 +35,9 @@ responses. You approve or reject each one while the attack keeps moving, and the
 
 ## The lab behind it
 
-The two shipped matches are written by hand from real attack chains. The [`lab/`](lab/) folder records new ones from
-real runs:
+The two shipped matches are written by hand from real attack chains, so every visitor gets the same night. The
+[`lab/`](lab/) folder is the pipeline for recording new ones from real runs (the first full recorded run is the next
+milestone):
 
 ```
 NullHawk (autonomous pentest agent) ──attacks──> lab network (OWASP Juice Shop behind nginx)
