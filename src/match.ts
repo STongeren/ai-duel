@@ -256,7 +256,7 @@ export function matchView(root: HTMLElement, m: Match, mode: Mode, exits: Exits)
     tl.proposal(p);
     sfx.pin();
     open = { p, since: t, window: w, why: false, bar: fill, left: leftS, autoAt: t + Math.min(4, w - 2) };
-    else {
+    if (mode === 'watch') {
       caption.textContent = `Copilot: ${p.says}`;
       showEvidence(p);
     }
