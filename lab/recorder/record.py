@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import subprocess
 import sys
 from datetime import datetime
@@ -38,7 +39,14 @@ TECHNIQUES = {
 
 
 def ts(s: str) -> float:
-    return datetime.fromisoformat(s.replace("Z", "+00:00")).timestamp()
+    """ISO time to seconds. Wazuh writes +0000 (no colon), which Python 3.10 cannot read: add the colon."""
+    s = re.sub(r"([+-]\d{2})(\d{2})$", r"\1:\2", s.strip().replace("Z", "+00:00"))
+    # Python 3.10 also wants exactly 3 or 6 digits after the dot.
+    s = re.sub(r"\.(\d+)", lambda m: "." + (m.group(1) + "000000")[:6], s)
+    t = datetime.fromisoformat(s)
+    if t.tzinfo is None:
+        sys.exit(f"Time without a time zone: {s}. Wazuh and NullHawk both store UTC with an offset.")
+    return t.timestamp()
 
 
 def read_blue(run: str) -> tuple[float, float, list[dict]]:
@@ -82,14 +90,16 @@ def main() -> None:
     env = load_env()
 
     start, stop, blue = read_blue(a.run)
+    if stop <= start:
+        sys.exit("blue.jsonl stops before it starts.")
     if not any(b["choice"] == "approve" for b in blue):
         sys.exit("No approved proposal in this run: a match needs a last stand that was approved.")
     scale = max(1.0, (stop - start) / PLAY_SECONDS)
     at = lambda t: round((t - start) / scale, 1)  # noqa: E731
 
-    iso = datetime.fromtimestamp(start).astimezone().isoformat()
-    alerts_raw = [x for x in (short(x) for x in fetch_alerts(env, iso, int(env.get("MIN_LEVEL", "5"))))
-                  if x["time"] and ts(x["time"]) <= stop]
+    iso = lambda t: datetime.fromtimestamp(t).astimezone().isoformat()  # noqa: E731
+    alerts_raw = [x for x in (short(x) for x in fetch_alerts(env, iso(start), int(env.get("MIN_LEVEL", "5")), iso(stop)))
+                  if x["time"]]
     red_raw = [r for r in read_red(env, a.flow) if start <= ts(r["created_at"]) <= stop]
 
     # Proposals, spaced so no window runs into the next.
@@ -101,6 +111,8 @@ def main() -> None:
             "target": str(p.get("target", "")), "confidence": p["confidence"], "says": p.get("says", ""),
             "evidence": [], "right": b["choice"], "kind": "threat" if b["choice"] == "approve" else "false_positive",
             "why": REVIEW, "window": 15, "_evidence_raw": p["evidence"],
+            "_review": "REVIEW: 'right' and 'kind' start as your answer in the terminal. Check that it was the "
+                       "right call (kind: threat, false_positive, too_big or final), then delete this line.",
         })
     for i in range(1, len(props)):
         props[i]["at"] = max(props[i]["at"], props[i - 1]["at"] + 9)

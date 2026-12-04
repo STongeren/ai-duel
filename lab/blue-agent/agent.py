@@ -69,25 +69,34 @@ def local_tls() -> ssl.SSLContext:
     return ctx
 
 
-def fetch_alerts(env: dict[str, str], since: str, min_level: int) -> list[dict]:
-    """New alerts after `since` (ISO time), oldest first, from the wazuh-alerts-* indices."""
-    url = env["WAZUH_INDEXER_URL"].rstrip("/") + "/wazuh-alerts-*/_search"
-    if not re.match(r"https?://(localhost|127\.0\.0\.1)(:\d+)?$", env["WAZUH_INDEXER_URL"].rstrip("/")):
+def fetch_alerts(env: dict[str, str], since: str, min_level: int, until: str | None = None,
+                 limit: int = 5000) -> list[dict]:
+    """All alerts after `since` (and up to `until`), oldest first, page by page from the wazuh-alerts-* indices."""
+    base = env["WAZUH_INDEXER_URL"].rstrip("/")
+    if not re.match(r"https?://(localhost|127\.0\.0\.1)(:\d+)?$", base):
         sys.exit("WAZUH_INDEXER_URL must point at localhost: this agent is for your own lab.")
-    body = {
-        "size": 50,
-        "sort": [{"timestamp": "asc"}],
+    window = {"gt": since} | ({"lte": until} if until else {})
+    body: dict = {
+        "size": 500,
+        # The alert id breaks ties between alerts with the same timestamp, so paging never skips one.
+        "sort": [{"timestamp": "asc"}, {"id": "asc"}],
         "query": {"bool": {"filter": [
-            {"range": {"timestamp": {"gt": since}}},
+            {"range": {"timestamp": window}},
             {"range": {"rule.level": {"gte": min_level}}},
         ]}},
     }
     auth = base64.b64encode(f'{env["WAZUH_INDEXER_USER"]}:{env["WAZUH_INDEXER_PASSWORD"]}'.encode()).decode()
-    req = urllib.request.Request(url, data=json.dumps(body).encode(), method="POST",
-                                 headers={"Content-Type": "application/json", "Authorization": f"Basic {auth}"})
-    with urllib.request.urlopen(req, context=local_tls(), timeout=15) as r:
-        hits = json.load(r)["hits"]["hits"]
-    return [h["_source"] | {"_id": h["_id"]} for h in hits]
+    out: list[dict] = []
+    while len(out) < limit:
+        req = urllib.request.Request(base + "/wazuh-alerts-*/_search", data=json.dumps(body).encode(), method="POST",
+                                     headers={"Content-Type": "application/json", "Authorization": f"Basic {auth}"})
+        with urllib.request.urlopen(req, context=local_tls(), timeout=15) as r:
+            hits = json.load(r)["hits"]["hits"]
+        out += [h["_source"] | {"_id": h["_id"]} for h in hits]
+        if len(hits) < body["size"]:
+            break
+        body["search_after"] = hits[-1]["sort"]
+    return out
 
 
 def short(a: dict) -> dict:
@@ -154,7 +163,11 @@ def parse(text: str) -> dict:
         return {"action": "none"}
     if p.get("action") not in ACTIONS:
         return {"action": "none"}
-    p["confidence"] = max(0, min(100, int(p.get("confidence", 50))))
+    # Models write 85, "85" or "85%": keep the digits.
+    digits = re.search(r"\d+", str(p.get("confidence", "50")))
+    p["confidence"] = max(0, min(100, int(digits.group(0)) if digits else 50))
+    p["target"] = str(p.get("target", ""))
+    p["says"] = str(p.get("says", ""))
     p["evidence"] = [e for e in p.get("evidence", []) if isinstance(e, str)]
     return p
 
@@ -184,28 +197,38 @@ def main() -> None:
         if not env.get(k):
             sys.exit(f"{k} is empty: copy lab/.env.example to lab/.env and fill it in.")
     out_dir = LAB / "recordings" / args.run
+    if (out_dir / "blue.jsonl").exists():
+        sys.exit(f"Run '{args.run}' already exists. Pick a new name, so two sessions never mix in one recording.")
     out_dir.mkdir(parents=True, exist_ok=True)
-    log = (out_dir / "blue.jsonl").open("a", encoding="utf-8")
+    log = (out_dir / "blue.jsonl").open("w", encoding="utf-8")
     since = datetime.now(timezone.utc).isoformat()
     seen: dict[str, dict] = {}
     print(f"Blue copilot watching Wazuh. Run '{args.run}'. Ctrl+C to stop.\n")
     log.write(json.dumps({"event": "start", "at": since}) + "\n")
     try:
         while True:
-            new = [short(a) for a in fetch_alerts(env, since, int(env.get("MIN_LEVEL", "5")))]
-            if new:
-                since = new[-1]["time"] or since
-                for a in new:
-                    seen[a["id"]] = a
-                    print(f'  alert  {a["time"]}  lvl {a["level"]:>2}  {a["rule"]}  {a["description"]}')
-                recent = list(seen.values())[-30:]
-                p = ask_model(env, recent)
-                if p["action"] != "none":
-                    decide(p, seen, log)
+            try:
+                new = [short(a) for a in fetch_alerts(env, since, int(env.get("MIN_LEVEL", "5")))]
+                if new:
+                    since = new[-1]["time"] or since
+                    for a in new:
+                        seen[a["id"]] = a
+                        print(f'  alert  {a["time"]}  lvl {a["level"]:>2}  {a["rule"]}  {a["description"]}')
+                    recent = list(seen.values())[-30:]
+                    p = ask_model(env, recent)
+                    if p["action"] != "none":
+                        decide(p, seen, log)
+            except (OSError, ValueError, KeyError) as e:
+                # Wazuh or the model did not answer (or answered nonsense): say so and try again next round.
+                print(f"  (skipped a round: {e})")
             time.sleep(args.every)
-    except KeyboardInterrupt:
+    except (KeyboardInterrupt, EOFError):
+        pass
+    finally:
+        # Always close the recording, whatever stopped the loop: the recorder needs the stop line.
         log.write(json.dumps({"event": "stop", "at": datetime.now(timezone.utc).isoformat()}) + "\n")
-        print("\nStopped. Turn this run into a match with:  python lab/recorder/record.py --run " + args.run)
+        log.close()
+        print("\nStopped. Turn this run into a match with:  python lab/recorder/record.py --run " + args.run + " --flow <id>")
 
 
 def decide(p: dict, seen: dict[str, dict], log) -> None:

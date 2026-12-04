@@ -3,12 +3,21 @@
  * (browsers require that), and off for good when the player turns sound off.
  */
 let ctx: AudioContext | null = null;
-let on = localStorage.getItem('duel.sound') !== 'off';
+let on = true;
+try {
+  on = localStorage.getItem('duel.sound') !== 'off';
+} catch {
+  // Storage blocked: sound stays on and the choice is not remembered.
+}
 
 export const soundOn = (): boolean => on;
 export function setSound(v: boolean): void {
   on = v;
-  localStorage.setItem('duel.sound', v ? 'on' : 'off');
+  try {
+    localStorage.setItem('duel.sound', v ? 'on' : 'off');
+  } catch {
+    // Storage blocked: the choice lasts until the page closes.
+  }
 }
 
 function tone(freq: number, start: number, dur: number, type: OscillatorType = 'sine', vol = 0.05, glideTo?: number): void {

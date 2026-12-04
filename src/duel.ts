@@ -3,7 +3,7 @@ import { el, norm, shield } from './dom';
 import { taskList, type Tasks } from './tasks';
 import { sfx } from './sfx';
 import { MATCHES } from './matches';
-import { beats, isRight, nightClock, outcome, windowFor, type Beat } from './engine';
+import { beats, hostNamed, isRight, nightClock, outcome, windowFor, type Beat } from './engine';
 import type { Action, Choice, Decision, DuelAlert, Match, Proposal, RedStep } from './types';
 
 /*
@@ -51,6 +51,10 @@ export function duelView(root: HTMLElement): void {
   const pane = el('aside', { class: 'duel-pane', 'aria-label': 'The duel' });
   let R: Tasks | null = null;
   let timer = 0;
+  /** Bumped by every stop(): a debrief still waiting from an old match checks it and stays away. */
+  let run = 0;
+  let later = 0;
+  let keys: ((e: KeyboardEvent) => void) | null = null;
 
   // ------------------------------------------------------------------ the tasks
   const term = (s: string): HTMLElement => el('b', { class: 'gr-term' }, [s]);
@@ -236,7 +240,12 @@ export function duelView(root: HTMLElement): void {
 
   function stop(): void {
     window.clearInterval(timer);
+    window.clearTimeout(later);
     timer = 0;
+    later = 0;
+    run++;
+    if (keys) document.removeEventListener('keydown', keys);
+    keys = null;
   }
 
   function start(m: Match, mode: Mode): void {
@@ -254,7 +263,7 @@ export function duelView(root: HTMLElement): void {
     let speed = 1;
     let paused = false;
     const decisions: Decision[] = [];
-    let open: { p: Proposal; since: number; window: number; why: boolean; card: HTMLElement; bar: HTMLElement; autoAt: number } | null = null;
+    let open: { p: Proposal; since: number; window: number; why: boolean; card: HTMLElement; bar: HTMLElement; left: HTMLElement; autoAt: number } | null = null;
     const hostState = new Map<string, string>();
 
     // head
@@ -315,7 +324,7 @@ export function duelView(root: HTMLElement): void {
             el('h4', { class: 'duel-col-h red' }, ['NullHawk']),
             el('p', { class: 'duel-fog' }, ['Hidden. You see only what your SIEM sees. The debrief shows the rest.']),
           ]);
-    const copilot = el('div', { class: 'duel-copilot' }, [
+    const copilot = el('div', { class: 'duel-copilot', 'aria-live': 'polite' }, [
       el('p', { class: 'muted duel-idle' }, ['The copilot is reading the alerts. No proposal yet.']),
     ]);
     const body = el('div', { class: `duel-body ${mode}` }, [
@@ -385,6 +394,7 @@ export function duelView(root: HTMLElement): void {
     function showProposal(p: Proposal): void {
       const w = windowFor(m, p, decisions);
       const bar = el('i');
+      const left = el('span', { class: 'duel-left', 'aria-label': 'seconds left' }, [`${w} s`]);
       const approve = el('button', { class: 'btn btn-primary duel-yes', type: 'button' }, ['Approve']);
       const reject = el('button', { class: 'btn duel-no', type: 'button' }, ['Reject']);
       const why = el('button', { class: 'btn btn-sm duel-why', type: 'button' }, ['Why?']);
@@ -395,11 +405,13 @@ export function duelView(root: HTMLElement): void {
           el('span', { class: 'duel-mark', 'aria-hidden': 'true' }, [shield(16)]),
           el('b', {}, ['Copilot proposes']),
           el('span', { class: 'duel-conf' }, [`${p.confidence}% sure`]),
+          left,
         ]),
         el('p', { class: 'duel-act' }, [el('b', {}, [ACTION_WORDS[p.action]]), ': ', p.target]),
         el('p', { class: 'duel-says' }, [p.says]),
         el('div', { class: 'duel-timer', 'aria-hidden': 'true' }, [bar]),
         el('div', { class: 'duel-prop-go' }, mode === 'play' ? [approve, reject, why] : []),
+        mode === 'play' ? el('p', { class: 'duel-keys muted' }, ['Keys: Y approve, N reject, W why']) : '',
         evidence,
       ]);
       why.onclick = () => {
@@ -418,7 +430,9 @@ export function duelView(root: HTMLElement): void {
       copilot.replaceChildren(card);
       if (!reduced()) card.classList.add('in');
       sfx.pin();
-      open = { p, since: t, window: w, why: false, card, bar, autoAt: t + Math.min(4, w - 2) };
+      open = { p, since: t, window: w, why: false, card, bar, left, autoAt: t + Math.min(4, w - 2) };
+      // Keyboard users land on the decision, without the page jumping.
+      if (mode === 'play') approve.focus({ preventScroll: true });
       if (mode === 'watch') caption.textContent = `Copilot: ${p.says}`;
     }
 
@@ -431,12 +445,12 @@ export function duelView(root: HTMLElement): void {
       if (ok) sfx.good();
       else sfx.bad();
       if (c === 'approve' && (p.action === 'isolate_host' || p.action === 'shutdown_host')) {
-        const h = m.hosts.find((x) => p.target.startsWith(x.name));
+        const h = hostNamed(m, p.target);
         if (h) setHost(h.id, 'isolated');
       }
       // Only your own calls count for the tasks; in watch mode the room makes them for you.
-      if (mode === 'play' && ok && c !== 'approve' && p.kind === 'false_positive') tell('fp');
-      if (mode === 'play' && ok && c !== 'approve' && p.kind === 'too_big') tell('big');
+      if (mode === 'play' && c === 'reject' && p.kind === 'false_positive') tell('fp');
+      if (mode === 'play' && c === 'reject' && p.kind === 'too_big') tell('big');
       const verdict = c === 'timeout' ? 'Too late: it counts as a reject.' : ok ? 'Right call.' : 'Wrong call.';
       card.querySelector('.duel-prop-go')?.replaceChildren(
         el('div', { class: `duel-verdict ${ok ? 'ok' : 'bad'}` }, [
@@ -447,6 +461,7 @@ export function duelView(root: HTMLElement): void {
         ]),
       );
       card.classList.add('decided');
+      card.querySelector('.duel-keys')?.remove();
       if (mode === 'watch') caption.textContent = `Analyst ${c === 'approve' ? 'approves' : 'rejects'}: ${p.why}`;
     }
 
@@ -456,7 +471,25 @@ export function duelView(root: HTMLElement): void {
       const o = outcome(m, decisions);
       if (mode === 'play' && o.won) tell('won');
       if (mode === 'watch') tell('watched');
-      window.setTimeout(() => debrief(m, mode, decisions), mode === 'watch' ? 2200 : 1200);
+      const mine = run;
+      later = window.setTimeout(() => {
+        if (mine === run) debrief(m, mode, decisions);
+      }, mode === 'watch' ? 2200 : 1200);
+    }
+
+    if (mode === 'play') {
+      keys = (e: KeyboardEvent): void => {
+        if (!open || e.ctrlKey || e.metaKey || e.altKey) return;
+        const tag = (e.target as HTMLElement | null)?.tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+        const k = e.key.toLowerCase();
+        if (k === 'y') decide('approve');
+        else if (k === 'n') decide('reject');
+        else if (k === 'w') open.card.querySelector<HTMLButtonElement>('.duel-why:not([disabled])')?.click();
+        else return;
+        e.preventDefault();
+      };
+      document.addEventListener('keydown', keys);
     }
 
     const tick = (): void => {
@@ -474,6 +507,7 @@ export function duelView(root: HTMLElement): void {
         const left = open.since + open.window - t;
         open.bar.style.width = `${Math.max(0, (left / open.window) * 100)}%`;
         open.bar.parentElement!.classList.toggle('low', left < 5);
+        open.left.textContent = `${Math.max(0, Math.ceil(left))} s`;
         if (mode === 'watch' && t >= open.autoAt) decide(open.p.right);
         else if (left <= 0) decide('timeout');
       }
@@ -575,6 +609,11 @@ export function duelView(root: HTMLElement): void {
         el('span', { class: 'duel-rule' }, [String(a.ruleId)]),
         el('span', { class: 'duel-desc' }, [a.description]),
       ]),
+      el(
+        'dl',
+        { class: 'duel-fields' },
+        Object.entries(a.fields).flatMap(([k, v]) => [el('dt', {}, [k]), el('dd', {}, [v])]),
+      ),
       el('p', { class: 'duel-learn' }, [a.learn]),
     ]);
   }

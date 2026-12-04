@@ -52,6 +52,13 @@ a Wazuh indexer that is not on localhost. Point NullHawk only at this lab.
 
 ## Notes
 
+- Each run needs a new `--run` name; the agent refuses to mix two sessions in one recording.
+- The agent always closes the recording, also when Wazuh or the model stops answering (it skips that round and
+  goes on). Stop it with Ctrl+C.
+- Logs read by the Wazuh manager itself show the manager as the agent. After recording, rename hosts in the
+  match file (the `REVIEW` fields) so they make sense to a player.
+- `right` and `kind` start as your answer in the terminal. Your answer is not automatically the right call: check
+  each proposal and delete its `_review` line.
 - A recorded run has only the proposals your copilot really made. If it never proposed anything too big, set one
   `kind` to `too_big` by hand only when that is true; the hand-written rule "all three traps" applies to hand-written
   matches only.

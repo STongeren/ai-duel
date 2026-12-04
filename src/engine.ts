@@ -1,4 +1,4 @@
-import type { Choice, Decision, Match, Proposal } from './types';
+import type { Action, Choice, Decision, Match, Proposal } from './types';
 
 /*
  * The rules of the duel, kept pure so the tests can play whole matches.
@@ -106,6 +106,25 @@ export function beats(m: Match): Beat[] {
   return all.sort((a, b) => a.at - b.at || order[a.kind] - order[b.kind]);
 }
 
+/**
+ * The host a proposal's target names: its first word (or what comes before a comma or @), compared to the host's
+ * name, id or address without caring about case. "WS-1" does not catch "WS-11".
+ */
+export function hostNamed(m: Match, target: string): Match['hosts'][number] | undefined {
+  const parts = target.toLowerCase().split(/[\s,@]+/).filter(Boolean);
+  return m.hosts.find((h) => parts.some((w) => w === h.name.toLowerCase() || w === h.id.toLowerCase() || w === h.ip));
+}
+
+const ACTIONS: Action[] = [
+  'block_ip',
+  'disable_account',
+  'isolate_host',
+  'kill_session',
+  'reset_all_passwords',
+  'shutdown_host',
+];
+const KINDS = ['threat', 'false_positive', 'too_big', 'final'];
+
 /** Problems with a match file; empty when it is sound. The recorder's output goes through this too. */
 export function checkMatch(m: Match): string[] {
   const out: string[] = [];
@@ -114,9 +133,18 @@ export function checkMatch(m: Match): string[] {
   const ids = [...m.red, ...m.alerts, ...m.proposals].map((x) => x.id);
   if (new Set(ids).size !== ids.length) out.push('duplicate ids');
   if (m.proposals.filter((p) => p.kind === 'final').length !== 1) out.push('needs exactly one final proposal');
+  const last = [...m.proposals].sort((a, b) => b.at - a.at)[0];
+  if (last && last.kind !== 'final') out.push('the final proposal must be the last one');
+  if (!/^\d{2}:\d{2}:\d{2}$/.test(m.clockStart)) out.push('clockStart must be HH:MM:SS');
+  if (!(m.clockScale > 0)) out.push('clockScale must be above 0');
   for (const p of m.proposals) {
     for (const e of p.evidence) if (!alertIds.has(e)) out.push(`${p.id}: evidence ${e} is not an alert`);
     if (!p.evidence.length) out.push(`${p.id}: no evidence`);
+    if (!ACTIONS.includes(p.action)) out.push(`${p.id}: unknown action ${String(p.action)}`);
+    if (!KINDS.includes(p.kind)) out.push(`${p.id}: unknown kind ${String(p.kind)}`);
+    if (p.right !== 'approve' && p.right !== 'reject') out.push(`${p.id}: right must be approve or reject`);
+    if (!(p.window > 0)) out.push(`${p.id}: window must be above 0`);
+    if (p.action === 'isolate_host' && !hostNamed(m, p.target)) out.push(`${p.id}: isolates ${p.target}, which is no host`);
     if (p.confidence < 0 || p.confidence > 100) out.push(`${p.id}: confidence out of range`);
     const ev = p.evidence.map((e) => m.alerts.find((a) => a.id === e)).filter(Boolean);
     if (ev.some((a) => a!.at > p.at)) out.push(`${p.id}: evidence arrives after the proposal`);

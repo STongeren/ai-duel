@@ -392,6 +392,20 @@
   margin-left: auto;
   font: 600 12px var(--mono);
 }
+.duel-left {
+  min-width: 3.2em;
+  text-align: right;
+  font: 600 12px var(--mono);
+  color: var(--amber);
+  font-variant-numeric: tabular-nums;
+}
+.duel-prop.decided .duel-left {
+  visibility: hidden;
+}
+.duel-keys {
+  margin: 6px 0 0;
+  font: 11px var(--mono);
+}
 .duel-act {
   margin: 6px 0 2px;
   font-size: 15px;
@@ -602,7 +616,21 @@
   .duel-body,
   .duel-body.watch,
   .duel-stage-cols {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .duel-head {
+    flex-wrap: wrap;
+  }
+  .duel-db-head {
+    flex-wrap: wrap;
+  }
+  .duel-db-legend {
+    display: none;
+  }
+}
+@media (pointer: coarse) {
+  .duel-keys {
+    display: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {

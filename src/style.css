@@ -83,6 +83,16 @@ body {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+@media (max-width: 640px) {
+  .brand-sub {
+    display: none;
+  }
+  .top,
+  .page {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+}
 
 /* buttons */
 .btn {

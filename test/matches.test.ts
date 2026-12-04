@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { MATCHES } from '../src/matches';
-import { checkMatch, outcome, windowFor, nightClock, beats, MIN_WINDOW } from '../src/engine';
+import { checkMatch, outcome, windowFor, nightClock, beats, hostNamed, MIN_WINDOW } from '../src/engine';
 import type { Decision, Match } from '../src/types';
 
 const play = (m: Match, pick: (p: Match['proposals'][number]) => Decision['choice']): Decision[] =>
@@ -59,5 +59,29 @@ describe('the AI duel', () => {
       expect(text).not.toMatch(/\p{Extended_Pictographic}/u);
       expect(text).not.toMatch(/https?:\/\//);
     }
+  });
+
+  it('finds the host a target names, exactly and in any case', () => {
+    const m = MATCHES.find((x) => x.id === 'veldkamp')!;
+    expect(hostNamed(m, 'FS01')?.id).toBe('fs01');
+    expect(hostNamed(m, 'fs01')?.id).toBe('fs01');
+    expect(hostNamed(m, 'DC01 and all servers')?.id).toBe('dc01');
+    expect(hostNamed(m, '10.40.2.11')?.id).toBe('ws11');
+    const twin: Match = { ...m, hosts: [{ id: 'a', name: 'WS-1', role: '', ip: '10.0.0.1', os: '' }, ...m.hosts] };
+    expect(hostNamed(twin, 'WS-11')?.id).toBe('ws11');
+  });
+
+  it('catches broken match files', () => {
+    const m = structuredClone(MATCHES[0]!);
+    m.proposals[0]!.action = 'format_disk' as never;
+    m.proposals[1]!.window = 0;
+    m.clockStart = '1:52';
+    const isolate = m.proposals.find((p) => p.action === 'isolate_host')!;
+    isolate.target = 'NOPE-99';
+    const msgs = checkMatch(m).join(' | ');
+    expect(msgs).toContain('unknown action');
+    expect(msgs).toContain('window must be above 0');
+    expect(msgs).toContain('clockStart');
+    expect(msgs).toContain('which is no host');
   });
 });
