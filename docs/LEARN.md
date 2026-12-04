@@ -10,7 +10,7 @@ where to see it in this project, and one small question. Answers are folded away
 Every system writes a diary (logs). A SIEM collects all diaries in one place and has rules that shout when a line
 looks wrong. Wazuh is the SIEM here. The guard does not watch every camera; the rules point at one.
 
-**See it:** play a match, look at the right column "SIEM: Wazuh alerts".
+**See it:** play a match, look at the alerts table in the middle; open a row to see the raw log line and fields.
 
 **Question:** where does an alert come from: a person, a rule, or the attacker?
 

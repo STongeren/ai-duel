@@ -58,5 +58,5 @@ Several matches, so every attempt is a different company and a different chain.
 |---|---|
 | Rules, grading, match validation | `src/engine.ts`, `test/matches.test.ts` |
 | Two hand-written matches | `src/matches/` |
-| Play, watch and debrief modes | `src/duel.ts` |
+| Play, watch and debrief modes | `src/match.ts`, `src/home.ts`, `src/net.ts`, `src/timeline.ts` |
 | Target network, blue copilot, recorder | `lab/` |

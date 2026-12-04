@@ -6,7 +6,7 @@ AI Duel is a browser simulator for the job SOC analysts are moving into: supervi
 agent (NullHawk) works through a small company network. A blue AI copilot reads the Wazuh alerts and proposes
 responses. You approve or reject each one while the attack keeps moving, and the copilot is sometimes wrong on purpose.
 
-![Playing as the analyst: the copilot proposes, "Why?" shows the alerts it used](docs/shots/play.png)
+![Playing as the analyst: the copilot proposes, "Why" shows the alerts it used](docs/shots/play.png)
 
 ## What it shows
 
@@ -61,7 +61,10 @@ For the lab, see [`lab/README.md`](lab/README.md).
 |---|---|
 | `src/engine.ts` | The rules: windows, win/lose, grading, match validation. Pure, fully tested. |
 | `src/types.ts` | The match format shared by the app and the recorder. |
-| `src/duel.ts` | The pane: lobby, live match, watch mode, debrief. |
+| `src/home.ts` | Front page: the pitch, a night frozen halfway, the nights, what you learn. |
+| `src/match.ts` | A night: play and watch mode, alerts table, copilot desk, debrief. |
+| `src/net.ts`, `src/timeline.ts` | The network map and the night timeline, drawn as SVG and DOM. |
+| `src/goals.ts` | The learning checklist, saved in the browser. |
 | `src/matches/*.json` | One file per match. |
 | `lab/` | Target network, blue copilot, recorder. |
 | `docs/design.md` | Why it works the way it does. |
