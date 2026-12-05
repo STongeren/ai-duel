@@ -58,7 +58,8 @@ export type Action =
 
 /**
  * What the blue copilot proposes. `kind` says what it really is: a real threat (approve), a false positive (reject),
- * a hammer too big for the nail (reject), or the last stand that decides the match (approve).
+ * a hammer too big for the nail (reject), the right
+ * action on the wrong machine (reject), or the last stand that decides the match (approve).
  */
 export interface Proposal {
   id: string;
@@ -73,7 +74,7 @@ export interface Proposal {
   /** Alert ids it based this on: shown when you ask why. */
   evidence: string[];
   right: 'approve' | 'reject';
-  kind: 'threat' | 'false_positive' | 'too_big' | 'final';
+  kind: 'threat' | 'false_positive' | 'too_big' | 'wrong_target' | 'final';
   /** Why the right call is right, shown after you decide. */
   why: string;
   /** What approving it wrongly would cost the business. */

@@ -42,7 +42,7 @@ export interface Exits {
 
 export function matchView(root: HTMLElement, m: Match, mode: Mode, exits: Exits): void {
   stopMatch();
-  if (tick(mode === 'play' ? 'started' : 'watching')) sfx.stepDone();
+  if (mode === 'play' && tick('started')) sfx.stepDone();
   const all = beats(m);
   let t = 0;
   let next = 0;
@@ -134,7 +134,7 @@ export function matchView(root: HTMLElement, m: Match, mode: Mode, exits: Exits)
         go,
       ]),
     );
-    go.focus({ preventScroll: true });
+    requestAnimationFrame(() => go.focus({ preventScroll: true }));
   };
   if (started) idle();
   else brief();
@@ -276,6 +276,7 @@ export function matchView(root: HTMLElement, m: Match, mode: Mode, exits: Exits)
     }
     if (mode === 'play' && c === 'reject' && p.kind === 'false_positive' && tick('fp')) sfx.stepDone();
     if (mode === 'play' && c === 'reject' && p.kind === 'too_big' && tick('big')) sfx.stepDone();
+    if (mode === 'play' && c === 'reject' && p.kind === 'wrong_target' && tick('wrong')) sfx.stepDone();
     tl.decided(p, ok, c === 'timeout');
     clearEvidence();
     const said = c === 'timeout' ? 'Too late, counted as reject' : c === 'approve' ? 'Approved' : 'Rejected';
@@ -304,7 +305,13 @@ export function matchView(root: HTMLElement, m: Match, mode: Mode, exits: Exits)
   }
 
   const keys = (e: KeyboardEvent): void => {
-    if (mode !== 'play' || !open || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (!started && e.key === 'Enter') {
+      e.preventDefault();
+      desk.querySelector<HTMLButtonElement>('.brief .btn')?.click();
+      return;
+    }
+    if (mode !== 'play' || !open) return;
     const k = e.key.toLowerCase();
     const card = desk.querySelector('.prop-go');
     if (k === 'y') decide('approve');

@@ -1,5 +1,5 @@
 /*
- * Seven things to learn, each ticked by something you do in a match, never by reading. Kept in localStorage; a
+ * Eight things to learn, each ticked by something you do in a match, never by reading. Kept in localStorage; a
  * private window simply forgets.
  */
 
@@ -15,6 +15,7 @@ export const GOALS: Goal[] = [
   { id: 'why', title: 'Ask the copilot why', why: 'Its confidence is a feeling, its evidence is the alerts' },
   { id: 'fp', title: 'Reject a false positive', why: 'A real alarm about a harmless thing, like the nightly backup' },
   { id: 'big', title: 'Reject a hammer too big', why: 'Stopping the company is not stopping the attack' },
+  { id: 'wrong', title: 'Catch the wrong host', why: 'Addresses move; the computer field in the event does not' },
   { id: 'won', title: 'Stop NullHawk', why: 'Every threat you miss takes a quarter off your later decisions' },
   { id: 'debrief', title: 'Read the debrief', why: 'Some attacker steps leave no log at all' },
   { id: 'watched', title: 'Watch a duel', why: 'Both sides at once, with the reasoning spelled out' },

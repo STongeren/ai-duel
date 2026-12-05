@@ -12,8 +12,9 @@ moving. Your calls decide who wins.
 
 - Two AIs fighting is a film. The player needs a job.
 - It is where SOC work is going: a human supervising an AI triage agent, not replacing it.
-- The blue AI is wrong on purpose in two ways: a false positive (a harmless scheduled job that looks bad) and a
-  response too big for the threat (reset every password, shut down every server). Spotting that is the skill.
+- The blue AI is wrong on purpose in three ways: a false positive (a harmless scheduled job that looks bad), a
+  response too big for the threat (reset every password, shut down every server), and the right action on the
+  wrong machine (an IP looked up in a stale asset list). Spotting that is the skill.
 
 ## Screen
 
@@ -37,7 +38,7 @@ moving. Your calls decide who wins.
 
 ## Where the content comes from
 
-The two shipped nights are written by hand from real attack chains, with stock Wazuh rule IDs where the stock
+The three shipped nights are written by hand from real attack chains, with stock Wazuh rule IDs where the stock
 ruleset covers the step and custom `local_rules` (1005xx) where it does not. The test suite validates every
 night: evidence must exist before a proposal uses it, windows may not overlap, the final call comes last.
 
@@ -57,13 +58,12 @@ The website never calls a model. Every night is a file, so every visitor gets th
 
 - Recorded nights from the lab (see above).
 - Branches: re-running a recorded night from a snapshot to show what really happens when a call goes the other way.
-- A third copilot failure: the right action on the wrong host.
 
 ## What is built
 
 | Part | Where |
 |---|---|
 | Rules, grading, match validation | `src/engine.ts`, `test/matches.test.ts` |
-| Two hand-written matches | `src/matches/` |
+| Three hand-written matches | `src/matches/` |
 | Play, watch and debrief modes | `src/match.ts`, `src/home.ts`, `src/net.ts`, `src/timeline.ts` |
 | Target network, blue copilot, recorder | `lab/` |

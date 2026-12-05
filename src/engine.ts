@@ -44,7 +44,7 @@ export interface Outcome {
   right: number;
   total: number;
   missed: Proposal[];
-  /** False positives and too-big hammers you approved: they cost the business. */
+  /** False positives, too-big hammers and wrong targets you approved: they cost the business. */
   harmful: Proposal[];
   askedWhy: number;
   score: number;
@@ -59,7 +59,8 @@ export function outcome(m: Match, ds: Decision[]): Outcome {
   const right = decided.filter((p) => isRight(p, by.get(p.id)!.choice)).length;
   const missed = missedThreats(m, ds);
   const harmful = decided.filter(
-    (p) => (p.kind === 'false_positive' || p.kind === 'too_big') && by.get(p.id)!.choice === 'approve',
+    (p) => (p.kind === 'false_positive' || p.kind === 'too_big' || p.kind === 'wrong_target') &&
+      by.get(p.id)!.choice === 'approve',
   );
   const final = m.proposals.find((p) => p.kind === 'final');
   const finalOk = !!final && by.has(final.id) && isRight(final, by.get(final.id)!.choice);
@@ -123,7 +124,7 @@ const ACTIONS: Action[] = [
   'reset_all_passwords',
   'shutdown_host',
 ];
-const KINDS = ['threat', 'false_positive', 'too_big', 'final'];
+const KINDS = ['threat', 'false_positive', 'too_big', 'wrong_target', 'final'];
 
 /** Problems with a match file; empty when it is sound. The recorder's output goes through this too. */
 export function checkMatch(m: Match): string[] {

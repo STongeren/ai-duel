@@ -7,15 +7,15 @@ const play = (m: Match, pick: (p: Match['proposals'][number]) => Decision['choic
   m.proposals.map((p) => ({ id: p.id, choice: pick(p), askedWhy: false, took: 3 }));
 
 describe('the AI duel', () => {
-  it('has at least two matches and every one is sound', () => {
-    expect(MATCHES.length).toBeGreaterThanOrEqual(2);
+  it('has at least three matches and every one is sound', () => {
+    expect(MATCHES.length).toBeGreaterThanOrEqual(3);
     for (const m of MATCHES) expect(checkMatch(m), m.id).toEqual([]);
   });
 
   it('every hand-written match teaches all three traps: a false positive, a hammer too big, and a final stand', () => {
     for (const m of MATCHES.filter((x) => x.source === 'hand')) {
       const kinds = new Set(m.proposals.map((p) => p.kind));
-      expect([...kinds].sort(), m.id).toEqual(['false_positive', 'final', 'threat', 'too_big']);
+      for (const k of ['false_positive', 'final', 'threat', 'too_big']) expect(kinds.has(k as never), `${m.id} ${k}`).toBe(true);
     }
   });
 
@@ -69,6 +69,22 @@ describe('the AI duel', () => {
     expect(hostNamed(m, '10.40.2.11')?.id).toBe('ws11');
     const twin: Match = { ...m, hosts: [{ id: 'a', name: 'WS-1', role: '', ip: '10.0.0.1', os: '' }, ...m.hosts] };
     expect(hostNamed(twin, 'WS-11')?.id).toBe('ws11');
+  });
+
+  it('a wrong-target proposal names a real host, but not the one the evidence is about', () => {
+    for (const m of MATCHES) {
+      for (const p of m.proposals.filter((x) => x.kind === 'wrong_target')) {
+        const named = hostNamed(m, p.target);
+        expect(named, p.id).toBeDefined();
+        const evidenceHosts = new Set(p.evidence.map((e) => m.alerts.find((a) => a.id === e)!.agent));
+        expect(evidenceHosts.has(named!.id), `${m.id} ${p.id}`).toBe(false);
+        // Approving it is harm, never a win condition.
+        const o = outcome(m, play(m, (x) => (x.id === p.id ? 'approve' : x.right)));
+        expect(o.harmful.map((x) => x.id)).toContain(p.id);
+        expect(o.grade).not.toBe('S');
+      }
+    }
+    expect(MATCHES.some((m) => m.proposals.some((p) => p.kind === 'wrong_target'))).toBe(true);
   });
 
   it('catches broken match files', () => {

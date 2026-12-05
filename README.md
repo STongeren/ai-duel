@@ -23,7 +23,7 @@ responses. You approve or reject each one while the attack keeps moving, and the
 | | |
 |---|---|
 | **Analyst in the loop** | The copilot never acts alone. Every proposal needs Approve or Reject, under a timer. |
-| **AI failure modes** | Each match hides a false positive (a scheduled backup that "looks" bad) and a hammer too big (reset all 140 passwords). Trusting the AI blindly loses points. |
+| **AI failure modes** | Each match hides a false positive (a scheduled backup that "looks" bad) and a hammer too big (reset all 140 passwords). The third night adds the right action on the wrong machine: the copilot maps an IP with a stale asset list. Trusting the AI blindly loses points. |
 | **Real detection content** | Alerts use real Wazuh rule IDs and fields (31151, 31103, 5715, 5402, 4624/4625 via 60106/60204) plus custom `local_rules` for what the stock ruleset misses. Every red step is mapped to MITRE ATT&CK. |
 | **Pressure with consequences** | Each threat you miss shrinks every later decision window by a quarter. |
 | **Debrief** | Both sides stage by stage: what the attacker did, what the SIEM saw of it, and which steps left no log at all. |
@@ -35,7 +35,7 @@ responses. You approve or reject each one while the attack keeps moving, and the
 
 ## The lab behind it
 
-The two shipped matches are written by hand from real attack chains, so every visitor gets the same night. The
+The three shipped matches are written by hand from real attack chains, so every visitor gets the same night. The
 [`lab/`](lab/) folder is the pipeline for recording new ones from real runs (the first full recorded run is the next
 milestone):
 
