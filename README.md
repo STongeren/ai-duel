@@ -10,6 +10,8 @@ AI Duel is a browser simulator for the job SOC analysts are moving into: supervi
 agent (NullHawk) works through a small company network. A blue AI copilot reads the Wazuh alerts and proposes
 responses. You approve or reject each one while the attack keeps moving, and the copilot is sometimes wrong on purpose.
 
+![Watch mode at 2x: NullHawk phishes the night desk, the copilot proposes, the analyst rejects a false positive and a wrong-host isolation](docs/shots/watch.gif)
+
 ![Playing as the analyst: the copilot proposes, "Why" shows the alerts it used](docs/shots/play.png)
 
 ## Try it in two minutes
