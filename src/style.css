@@ -725,6 +725,13 @@ body.in-match .page {
   color: var(--text);
   word-break: break-all;
 }
+.fields .tell {
+  color: var(--amber);
+}
+.fields dd.tell {
+  justify-self: start;
+  box-shadow: inset 0 -1px 0 var(--amber);
+}
 .learn {
   color: var(--text-2);
   font-size: 14px;

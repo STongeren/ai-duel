@@ -150,6 +150,8 @@ export function checkMatch(m: Match): string[] {
     const ev = p.evidence.map((e) => m.alerts.find((a) => a.id === e)).filter(Boolean);
     if (ev.some((a) => a!.at > p.at)) out.push(`${p.id}: evidence arrives after the proposal`);
     if ((p.kind === 'threat' || p.kind === 'final') !== (p.right === 'approve')) out.push(`${p.id}: kind and right disagree`);
+    if (p.tell && !(p.tell.field in (m.alerts.find((a) => a.id === p.tell!.alert)?.fields ?? {})))
+      out.push(`${p.id}: tell ${p.tell.alert} ${p.tell.field} is not a field of that alert`);
   }
   for (const a of m.alerts) if (!hostIds.has(a.agent)) out.push(`${a.id}: unknown agent ${a.agent}`);
   for (const r of m.red) if (!hostIds.has(r.host) && r.host !== 'nullhawk') out.push(`${r.id}: unknown host ${r.host}`);

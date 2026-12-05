@@ -81,6 +81,8 @@ export interface Proposal {
   impact?: string;
   /** Seconds you have to decide before it counts as a reject. */
   window: number;
+  /** The one field that decides it, lit up after you decide: alert id and field name. */
+  tell?: { alert: string; field: string };
 }
 
 /** What NullHawk does after a stage: when you stopped it, and when you let it through. */

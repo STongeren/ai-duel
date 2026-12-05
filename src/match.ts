@@ -168,7 +168,7 @@ export function matchView(root: HTMLElement, m: Match, mode: Mode, exits: Exits)
         el(
           'dl',
           { class: 'fields' },
-          Object.entries(a.fields).flatMap(([k, v]) => [el('dt', {}, [k]), el('dd', {}, [v])]),
+          Object.entries(a.fields).flatMap(([k, v]) => [el('dt', { 'data-k': k }, [k]), el('dd', { 'data-k': k }, [v])]),
         ),
         el('p', { class: 'learn' }, [a.learn]),
       ]),
@@ -279,6 +279,13 @@ export function matchView(root: HTMLElement, m: Match, mode: Mode, exits: Exits)
     if (mode === 'play' && c === 'reject' && p.kind === 'wrong_target' && tick('wrong')) sfx.stepDone();
     tl.decided(p, ok, c === 'timeout');
     clearEvidence();
+    if (p.tell) {
+      const row = rows.get(p.tell.alert) as (HTMLTableRowElement & { show?: () => void }) | undefined;
+      row?.show?.();
+      const more = row?.nextElementSibling;
+      for (const n of more?.querySelectorAll(`[data-k="${p.tell.field}"]`) ?? []) n.classList.add('tell');
+      more?.querySelector('dd.tell')?.scrollIntoView({ block: 'nearest', behavior: reduced() ? 'auto' : 'smooth' });
+    }
     const said = c === 'timeout' ? 'Too late, counted as reject' : c === 'approve' ? 'Approved' : 'Rejected';
     calls.prepend(
       el('li', { class: ok ? 'ok' : 'bad' }, [
