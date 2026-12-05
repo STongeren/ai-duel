@@ -54,7 +54,8 @@ def load_env() -> dict[str, str]:
             if line and not line.startswith("#") and "=" in line:
                 k, v = line.split("=", 1)
                 env[k.strip()] = v.strip()
-    env.update({k: v for k, v in os.environ.items() if k in env or k.startswith(("WAZUH_", "LLM_", "OLLAMA_", "ANTHROPIC_"))})
+    prefixes = ("WAZUH_", "LLM_", "OLLAMA_", "ANTHROPIC_")
+    env.update({k: v for k, v in os.environ.items() if k in env or k.startswith(prefixes)})
     return env
 
 
@@ -238,7 +239,7 @@ def main() -> None:
         # Always close the recording, whatever stopped the loop: the recorder needs the stop line.
         log.write(json.dumps({"event": "stop", "at": datetime.now(timezone.utc).isoformat()}) + "\n")
         log.close()
-        print("\nStopped. Turn this run into a match with:  python lab/recorder/record.py --run " + args.run + " --flow <id>")
+        print(f"\nStopped. Turn this run into a match with: python lab/recorder/record.py --run {args.run} --flow <id>")
 
 
 def decide(p: dict, seen: dict[str, dict], log) -> None:

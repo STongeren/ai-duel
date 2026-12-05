@@ -101,7 +101,8 @@ def main() -> None:
     try:
         found = fetch_alerts(env, iso(start), int(env.get("MIN_LEVEL", "3")), iso(stop))
     except (OSError, ValueError) as e:
-        sys.exit(f"Could not read the Wazuh indexer ({e}). Is it running, and are the WAZUH_* values in lab/.env right?")
+        sys.exit(f"Could not read the Wazuh indexer ({e}). Is it running, and are the WAZUH_* values in lab/.env "
+                 "right?")
     alerts_raw = [x for x in (short(x) for x in found) if x["time"]]
     red_raw = [r for r in read_red(env, a.flow) if start <= ts(r["created_at"]) <= stop]
 
@@ -162,7 +163,8 @@ def main() -> None:
     match = {
         "id": a.run, "title": a.title or f"Lab run {a.run}", "company": a.company,
         "story": "Recorded in the lab: NullHawk against the lab network, the blue copilot on Wazuh, a human deciding.",
-        "source": "lab", "clockStart": datetime.fromtimestamp(start).strftime("%H:%M:%S"), "clockScale": round(scale, 2),
+        "source": "lab", "clockStart": datetime.fromtimestamp(start).strftime("%H:%M:%S"),
+        "clockScale": round(scale, 2),
         "goal": REVIEW,
         "hosts": [{"id": h, "name": h.upper(), "role": REVIEW, "ip": "", "os": ""} for h in hosts],
         "stages": [{"stage": p["stage"], "name": f"{p['action']} {p['target']}", "contained": REVIEW, "missed": REVIEW}
