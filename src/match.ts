@@ -25,7 +25,7 @@ export const ACTION_WORDS: Record<Action, string> = {
 };
 
 const reduced = (): boolean => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
-const level = (n: number): string => (n >= 12 ? 'hi' : n >= 7 ? 'mid' : 'lo');
+const level = (n: number): string => (n >= 12 ? 'hi' : n >= 10 ? 'warn' : n >= 7 ? 'mid' : 'lo');
 
 /** Everything a running match holds on to, so leaving can stop all of it. */
 let stopCurrent: (() => void) | null = null;

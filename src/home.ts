@@ -75,8 +75,8 @@ export function homeView(root: HTMLElement): void {
         el('p', { class: 'night-goal' }, [`NullHawk's goal: ${m.goal.replace(/\.$/, '')}`]),
       ]),
       el('div', { class: 'night-go' }, [
-        el('a', { class: 'btn btn-main', href: `#/play/${m.id}` }, ['Take the shift']),
-        el('a', { class: 'btn btn-quiet', href: `#/watch/${m.id}` }, ['Watch']),
+        el('a', { class: 'btn btn-main', href: `#/play/${m.id}`, 'aria-label': `Take the shift: ${m.title}` }, ['Take the shift']),
+        el('a', { class: 'btn btn-quiet', href: `#/watch/${m.id}`, 'aria-label': `Watch: ${m.title}` }, ['Watch']),
       ]),
     ]);
   });
@@ -94,7 +94,7 @@ export function homeView(root: HTMLElement): void {
             el('a', { class: 'btn btn-lg', href: `#/watch/${first.id}` }, ['Watch a duel']),
           ]),
         ]),
-        el('a', { class: 'shot-link', href: `#/play/${first.id}`, 'aria-label': 'Take the night shift' }, [frozen(first, 92)]),
+        el('a', { class: 'shot-link', href: `#/play/${first.id}`, 'aria-label': `Play this night: ${first.company}` }, [frozen(first, 92)]),
       ]),
 
       el('section', { class: 'band' }, [

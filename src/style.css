@@ -11,7 +11,7 @@
   --line-2: rgba(238, 240, 245, 0.14);
   --text: #eef0f5;
   --text-2: #a3a9b8;
-  --muted: #7a8296;
+  --muted: #8089a0;
   --amber: #e8a33d;
   --red: #e5484d;
   --green: #4cc38a;
@@ -690,6 +690,10 @@ body.in-match .page {
 .lvl.mid {
   color: var(--text);
   background: #2a2f3b;
+}
+.lvl.warn {
+  color: #f3dcb4;
+  background: #4a3516;
 }
 .lvl.hi {
   color: #fff;

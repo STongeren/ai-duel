@@ -1,6 +1,6 @@
 # Learning path
 
-Ten short steps, from "what is a SIEM" to recording your own match. Each step: the idea, a picture to hold it by,
+Eleven short steps, from "what is a SIEM" to recording your own match. Each step: the idea, a picture to hold it by,
 where to see it in this project, and one small question. Answers are folded away: try first.
 
 ---
@@ -63,7 +63,7 @@ both times; only one needed the fire brigade.
 A doctor removes the splinter, not the hand. Response actions have a size: one account, one host, one address, or
 the whole company. Pick the smallest one that stops the threat.
 
-**See it:** "Reset all passwords" and "Shut down all servers" in the two matches.
+**See it:** "Reset all passwords", "Shut down the domain controller" and "Shut down all servers" in the matches.
 
 **Question:** why is shutting down every server worse than it sounds, even during a real attack?
 
@@ -71,7 +71,22 @@ the whole company. Pick the smallest one that stops the threat.
 
 ---
 
-## 6. MITRE ATT&CK: a shared dictionary of attacker moves
+## 6. Right action, wrong machine
+
+An address is a seat number, not a name: DHCP hands the same IP to a different PC next week. A lookup table that is
+a week old can point the right action at an innocent machine. Every Windows event carries the name of the machine
+that wrote it, in `win.system.computer`. That field cannot be stale.
+
+**See it:** the animal hospital night: the copilot wants to isolate REC-05 for a beacon from 10.30.1.22. After your
+call, the deciding field lights up.
+
+**Question:** you isolate the wrong PC. Name the two costs.
+
+<details><summary>Answer</summary>An innocent machine goes offline (the day reception cannot work), and the infected one keeps talking to the attacker while you think the problem is solved.</details>
+
+---
+
+## 7. MITRE ATT&CK: a shared dictionary of attacker moves
 
 T1190 means "exploit a public-facing application" for every SOC in the world. The numbers let a red team, a blue team
 and a report talk about the same step.
@@ -84,7 +99,7 @@ and a report talk about the same step.
 
 ---
 
-## 7. The rules of the game, in code
+## 8. The rules of the game, in code
 
 `src/engine.ts` is small and pure: no screen, just data in and a result out. Read `windowFor` and `outcome`, then
 `test/matches.test.ts`, which plays whole matches without a browser.
@@ -95,11 +110,13 @@ and a report talk about the same step.
 
 ---
 
-## 8. The copilot is a prompt plus a parser
+## 9. The copilot is a prompt plus a parser
 
 `lab/blue-agent/agent.py`: `SYSTEM` tells the model what it is and what JSON to answer with. `parse()` does not trust
 the answer: it strips the model's thinking, takes the first JSON object, and turns anything unexpected into "none".
-The human gate lives in `decide()`: nothing happens without `y`.
+The human gate lives in `decide()`: nothing happens without `y`. And the model reads attacker-controlled text (URLs
+and user agents end up in the alerts), so even an approved isolation only works on the lab containers in
+`LAB_TARGETS`.
 
 **Question:** the model answers `{"action": "format_disk"}`. What does the agent do?
 
@@ -107,7 +124,7 @@ The human gate lives in `decide()`: nothing happens without `y`.
 
 ---
 
-## 9. Run the lab
+## 10. Run the lab
 
 Follow `lab/README.md`. Start small: the shop and Wazuh first, open the shop in your browser, and find your own
 visit in the Wazuh dashboard before you add NullHawk.
@@ -118,7 +135,7 @@ visit in the Wazuh dashboard before you add NullHawk.
 
 ---
 
-## 10. Make a match
+## 11. Make a match
 
 Copy `src/matches/zuiderhaven.json`, change it, run `npm test`. The tests tell you exactly what is wrong (evidence
 that arrives after a proposal, windows that overlap, a missing final stand). Or record one with `lab/recorder`.
