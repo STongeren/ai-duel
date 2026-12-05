@@ -38,7 +38,7 @@ moving. Your calls decide who wins.
 
 ## Where the content comes from
 
-The three shipped nights are written by hand from real attack chains, with stock Wazuh rule IDs where the stock
+The shipped nights are written by hand from real attack chains, with stock Wazuh rule IDs where the stock
 ruleset covers the step and custom `local_rules` (1005xx) where it does not. The test suite validates every
 night: evidence must exist before a proposal uses it, windows may not overlap, the final call comes last.
 
@@ -64,6 +64,6 @@ The website never calls a model. Every night is a file, so every visitor gets th
 | Part | Where |
 |---|---|
 | Rules, grading, match validation | `src/engine.ts`, `test/matches.test.ts` |
-| Three hand-written matches | `src/matches/` |
+| Four hand-written nights (web shop, Active Directory, hospital, AWS) | `src/matches/` |
 | Play, watch and debrief modes | `src/match.ts`, `src/home.ts`, `src/net.ts`, `src/timeline.ts` |
 | Target network, blue copilot, recorder | `lab/` |

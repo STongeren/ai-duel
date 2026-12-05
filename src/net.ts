@@ -51,7 +51,9 @@ export function netMap(m: Match): NetMap {
   const states = new Map<string, HostState>();
   const parts = new Map<string, { g: SVGGElement; link: SVGLineElement; tag: SVGTextElement }>();
   for (const [net, hosts] of groups) {
-    nodes.append(Object.assign(svg('text', { x: 64, y: y + 4, class: 'net-meta' }), { textContent: `${net}.0/24` }));
+    // A subnet shows as x.y.z.0/24; anything else (a cloud region) shows as it is.
+    const label = /^\d+\.\d+\.\d+$/.test(net) ? `${net}.0/24` : net;
+    nodes.append(Object.assign(svg('text', { x: 64, y: y + 4, class: 'net-meta' }), { textContent: label }));
     y += 12;
     for (const h of hosts) {
       const cy = y + 22;

@@ -124,7 +124,7 @@ export function homeView(root: HTMLElement): void {
         el('div', {}, [
           el('h2', { class: 'band-h' }, ['The lab behind it']),
           el('p', { class: 'band-sub' }, [
-            'The three nights are written by hand from real attack chains. The lab is the pipeline for recording new ones from real runs.',
+            'Every night here is written by hand from real attack chains. The lab is the pipeline for recording new ones from real runs.',
           ]),
           el('a', { class: 'link', href: `${REPO}/tree/main/lab` }, ['Lab on GitHub']),
         ]),
